@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planify Authentication</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Grand+Hotel&display=swap" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    height:100vh;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    background:#f5e6d3;
+}
+
+.container{
+    width:500px;
+    background:#fff8f0;
+    padding:35px;
+    border-radius:18px;
+    box-shadow:0 12px 30px rgba(62,44,35,0.15);
+}
+
+.logo{
+    font-family:'Grand Hotel',cursive;
+    font-size:3.2rem;
+    text-align:center;
+    color:#4a2e2a;
+    margin-bottom:20px;
+}
+
+.toggle{
+    display:flex;
+    gap:10px;
+    margin-bottom:25px;
+}
+
+.toggle button{
+    flex:1;
+    padding:12px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:15px;
+    font-weight:500;
+    transition:0.2s;
+}
+
+.active-btn{
+    background:#4a2e2a;
+    color:white;
+}
+
+.inactive-btn{
+    background:#e6ccb2;
+    color:#4a2e2a;
+}
+
+form{
+    display:flex;
+    flex-direction:column;
+}
+
+label{
+    font-size:14px;
+    margin-bottom:6px;
+    color:#4a2e2a;
+}
+
+input{
+    padding:11px;
+    margin-bottom:14px;
+    border:1px solid #d2b48c;
+    border-radius:10px;
+    outline:none;
+    font-size:14px;
+}
+
+input:focus{
+    border-color:#4a2e2a;
+}
+
+.submit-btn{
+    margin-top:10px;
+    padding:13px;
+    border:none;
+    border-radius:12px;
+    background:#4a2e2a;
+    color:white;
+    font-size:15px;
+    cursor:pointer;
+    transition:0.2s;
+}
+
+.submit-btn:hover{
+    opacity:0.9;
+}
+
+.message{
+    text-align:center;
+    margin-top:15px;
+    font-size:14px;
+    color:#4a2e2a;
+}
+
+.hidden{
+    display:none;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <div class="logo">Planify</div>
+
+    <div class="toggle">
+        <button id="signupTab" class="active-btn" onclick="showSignup()">Sign Up</button>
+        <button id="signinTab" class="inactive-btn" onclick="showSignin()">Sign In</button>
+    </div>
+
+    <!-- SIGN UP FORM -->
+    <form id="signupForm">
+
+        <label>First Name</label>
+        <input type="text" id="firstName">
+
+        <label>Last Name</label>
+        <input type="text" id="lastName">
+
+        <label>Contact Number</label>
+        <input type="text" id="contact">
+
+        <label>Email</label>
+        <input type="email" id="signupEmail">
+
+        <label>Planify ID</label>
+        <input type="text" id="signupId">
+
+        <label>Password</label>
+        <input type="password" id="signupPassword">
+
+        <button type="button" class="submit-btn" onclick="signup()">
+            Create Account
+        </button>
+    </form>
+
+    <!-- SIGN IN FORM -->
+    <form id="signinForm" class="hidden">
+
+        <label>Email or Planify ID</label>
+        <input type="text" id="loginUser">
+
+        <label>Password</label>
+        <input type="password" id="loginPassword">
+
+        <button type="button" class="submit-btn" onclick="signin()">
+            Login
+        </button>
+    </form>
+
+    <div class="message" id="msg"></div>
+
+</div>
+
+<script>
+
+function showSignup(){
+    document.getElementById("signupForm").classList.remove("hidden");
+    document.getElementById("signinForm").classList.add("hidden");
+
+    document.getElementById("signupTab").className="active-btn";
+    document.getElementById("signinTab").className="inactive-btn";
+
+    clearMsg();
+}
+
+function showSignin(){
+    document.getElementById("signinForm").classList.remove("hidden");
+    document.getElementById("signupForm").classList.add("hidden");
+
+    document.getElementById("signinTab").className="active-btn";
+    document.getElementById("signupTab").className="inactive-btn";
+
+    clearMsg();
+}
+
+function clearMsg(){
+    document.getElementById("msg").innerText="";
+}
+
+function getUsers(){
+    return JSON.parse(localStorage.getItem("planifyUsers")) || [];
+}
+
+function saveUsers(users){
+    localStorage.setItem("planifyUsers", JSON.stringify(users));
+}
+
+/* SIGN UP */
+function signup(){
+
+    let firstName = document.getElementById("firstName").value.trim();
+    let lastName = document.getElementById("lastName").value.trim();
+    let contact = document.getElementById("contact").value.trim();
+    let email = document.getElementById("signupEmail").value.trim();
+    let planifyId = document.getElementById("signupId").value.trim();
+    let password = document.getElementById("signupPassword").value.trim();
+
+    if(
+        firstName==="" ||
+        lastName==="" ||
+        contact==="" ||
+        email==="" ||
+        planifyId==="" ||
+        password===""
+    ){
+        showMessage("Please fill all fields.");
+        return;
+    }
+
+    let users = getUsers();
+
+    let exists = users.find(user =>
+        user.email === email ||
+        user.planifyId === planifyId
+    );
+
+    if(exists){
+        showMessage("User already exists.");
+        return;
+    }
+
+    users.push({
+        firstName,
+        lastName,
+        contact,
+        email,
+        planifyId,
+        password
+    });
+
+    saveUsers(users);
+
+    showMessage("Account created successfully!");
+
+    setTimeout(()=>{
+        showSignin();
+    },1000);
+}
+
+/* SIGN IN */
+function signin(){
+
+    let loginUser = document.getElementById("loginUser").value.trim();
+    let loginPassword = document.getElementById("loginPassword").value.trim();
+
+    let users = getUsers();
+
+    let user = users.find(u =>
+        (u.email === loginUser || u.planifyId === loginUser) &&
+        u.password === loginPassword
+    );
+
+    if(!user){
+        showMessage("Invalid login details.");
+        return;
+    }
+
+    localStorage.setItem(
+        "loggedInUser",
+        JSON.stringify(user)
+    );
+
+    showMessage("Login successful!");
+
+    setTimeout(()=>{
+        window.location.href = "planifyhomepage03.html";
+    },800);
+}
+
+function showMessage(text){
+    document.getElementById("msg").innerText = text;
+}
+
+</script>
+
+</body>
+</html>

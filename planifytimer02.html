@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planify Timer</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Poppins', sans-serif;
+    display: flex;
+    height: 100vh;
+    background: #f5ebe0;
+}
+
+/* Layout */
+.container {
+    display: flex;
+    width: 100%;
+}
+
+/* LEFT SIDE (REDESIGNED) */
+.left {
+    width: 40%;
+    background: #e6ccb2; 
+    padding: 40px;
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+}
+
+h1 {
+    margin-bottom: 30px;
+    color: #3e2c23;
+    font-weight: 500;
+}
+
+/* DIGITAL INPUT */
+.time-setter {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.time-box {
+    text-align: center;
+}
+
+.time-box input {
+    width: 70px;
+    height: 60px;
+    font-size: 1.5rem;
+    text-align: center;
+    border: none;
+    border-radius: 12px;
+    background: #f5ebe0;
+    color: #3e2c23;
+    outline: none;
+}
+
+.time-box label {
+    font-size: 0.8rem;
+    color: #3e2c23;
+}
+
+/* BUTTONS */
+.controls {
+    display: flex;
+    gap: 15px;
+    margin-bottom: 30px;
+}
+
+.controls button {
+    flex: 1;
+    padding: 12px;
+    border: none;
+    border-radius: 12px;
+    background: #3e2c23;
+    color: white;
+    font-weight: 500;
+    cursor: pointer;
+    transition: 0.2s;
+}
+
+.controls button:hover {
+    opacity: 0.85;
+}
+
+/* SESSION HISTORY */
+.history {
+    margin-top: auto;
+}
+
+.history h3 {
+    margin-bottom: 10px;
+    color: #3e2c23;
+}
+
+.history-list {
+    max-height: 200px;
+    overflow-y: auto;
+}
+
+.history-item {
+    background: #f5ebe0;
+    padding: 10px;
+    border-radius: 10px;
+    margin-bottom: 8px;
+    font-size: 0.9rem;
+    color: #3e2c23;
+}
+
+/* RIGHT SIDE (KEEP CLEAN & PREMIUM) */
+.right {
+    width: 60%;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+/* TIMER CIRCLE */
+.circle {
+    position: relative;
+    width: 280px;
+    height: 280px;
+}
+
+svg {
+    transform: rotate(-90deg);
+}
+
+circle {
+    fill: none;
+    stroke-width: 8;
+}
+
+.bg {
+    stroke: #e3d5ca;
+}
+
+.progress {
+    stroke: #3e2c23;
+    stroke-linecap: round;
+    stroke-dasharray: 880;
+    stroke-dashoffset: 880;
+    transition: stroke-dashoffset 1s linear;
+}
+
+/* TIMER TEXT */
+.time {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    font-size: 2.2rem;
+    color: #3e2c23;
+    font-weight: 500;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- LEFT PANEL -->
+    <div class="left">
+        <h1>Study Timer</h1>
+
+        <!-- DIGITAL TIMER INPUT -->
+        <div class="time-setter">
+            <div class="time-box">
+                <input type="number" id="hours" min="0" max="23" placeholder="00">
+                <label>Hours</label>
+            </div>
+            <div class="time-box">
+                <input type="number" id="minutes" min="0" max="59" placeholder="00">
+                <label>Minutes</label>
+            </div>
+            <div class="time-box">
+                <input type="number" id="seconds" min="0" max="59" placeholder="00">
+                <label>Seconds</label>
+            </div>
+        </div>
+
+        <!-- CONTROLS -->
+        <div class="controls">
+            <button onclick="startTimer()">Start</button>
+            <button id="pauseBtn" onclick="togglePause()">Pause</button>
+            <button onclick="resetTimer()">Reset</button>
+        </div>
+
+        <!-- SESSION HISTORY -->
+        <div class="history">
+            <h3>Recent Sessions</h3>
+            <div class="history-list" id="historyList"></div>
+        </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="right">
+        <div class="circle">
+            <svg width="280" height="280">
+                <circle cx="140" cy="140" r="130" class="bg"></circle>
+                <circle cx="140" cy="140" r="130" class="progress" id="progressCircle"></circle>
+            </svg>
+            <div class="time" id="display">00:00:00</div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+let totalTime = 0;
+let timeLeft = 0;
+let timer;
+let running = false;
+
+let sessionHistory = JSON.parse(localStorage.getItem("sessionHistory")) || [];
+
+function getInputTime() {
+    let h = parseInt(document.getElementById("hours").value) || 0;
+    let m = parseInt(document.getElementById("minutes").value) || 0;
+    let s = parseInt(document.getElementById("seconds").value) || 0;
+    return h*3600 + m*60 + s;
+}
+
+function formatTime(sec) {
+    let h = Math.floor(sec / 3600);
+    let m = Math.floor((sec % 3600) / 60);
+    let s = sec % 60;
+    return `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+}
+
+function updateDisplay() {
+    document.getElementById("display").innerText = formatTime(timeLeft);
+    let offset = 880 - (timeLeft / totalTime) * 880;
+    document.getElementById("progressCircle").style.strokeDashoffset = offset;
+}
+
+function startTimer() {
+    if (running) return;
+
+    if (timeLeft === 0) {
+        totalTime = getInputTime();
+        timeLeft = totalTime;
+    }
+
+    if (totalTime <= 0) return;
+
+    running = true;
+    document.getElementById("pauseBtn").innerText = "Pause";
+
+    timer = setInterval(() => {
+        if (timeLeft > 0) {
+            timeLeft--;
+            updateDisplay();
+        } else {
+            clearInterval(timer);
+            running = false;
+            saveSession();
+            alert("Session complete!");
+        }
+    }, 1000);
+}
+
+function togglePause() {
+    let btn = document.getElementById("pauseBtn");
+
+    if (running) {
+        clearInterval(timer);
+        running = false;
+        btn.innerText = "Resume";
+    } else {
+        if (timeLeft <= 0) return;
+
+        running = true;
+        btn.innerText = "Pause";
+
+        timer = setInterval(() => {
+            if (timeLeft > 0) {
+                timeLeft--;
+                updateDisplay();
+            } else {
+                clearInterval(timer);
+                running = false;
+                btn.innerText = "Pause";
+                saveSession();
+                alert("Session complete!");
+            }
+        }, 1000);
+    }
+}
+
+function resetTimer() {
+    clearInterval(timer);
+    running = false;
+    timeLeft = 0;
+    updateDisplay();
+    document.getElementById("pauseBtn").innerText = "Pause";
+}
+
+function saveSession() {
+
+    const now = new Date();
+
+    const session = {
+        durationSeconds: totalTime,
+        durationText: formatTime(totalTime),
+        date: now.toLocaleDateString(),
+        time: now.toLocaleTimeString(),
+        completedAt: now.getTime()
+    };
+
+    sessionHistory.unshift(session);
+
+    localStorage.setItem(
+        "sessionHistory",
+        JSON.stringify(sessionHistory)
+    );
+
+    renderHistory();
+}
+
+function renderHistory() {
+
+    const list = document.getElementById("historyList");
+    list.innerHTML = "";
+
+    sessionHistory
+        .slice(0, 10)   // show only latest 10
+        .forEach(session => {
+
+            let item = document.createElement("div");
+            item.className = "history-item";
+
+            item.innerHTML = `
+                Completed: ${session.durationText}<br>
+                ${session.date} • ${session.time}
+            `;
+
+            list.appendChild(item);
+        });
+}
+
+updateDisplay();
+renderHistory();
+
+</script>
+
+</body>
+</html>

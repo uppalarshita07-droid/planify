@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planify Analytics</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600&family=Grand+Hotel&display=swap" rel="stylesheet">
+
+<style>
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family:'Poppins',sans-serif;
+}
+
+body{
+    background:#f5e6d3;
+    padding:35px;
+    color:#3e2c23;
+}
+
+.top-banner{
+    background:#3e2c23;
+    color:#f5e9dc;
+    text-align:center;
+
+    padding:22px 20px;
+    margin:-35px -35px 30px -35px;
+
+    border-radius:0;
+    box-shadow:0 8px 18px rgba(62,44,35,0.12);
+}
+
+.top-banner h1{
+    font-family:'Poppins',sans-serif;
+    font-size:2rem;
+    font-weight:600;
+    letter-spacing:0.5px;
+    margin-bottom:6px;
+}
+
+.grid{
+    display:grid;
+    grid-template-columns:repeat(auto-fit,minmax(220px,1fr));
+    gap:20px;
+    margin-bottom:30px;
+}
+
+.card{
+    background:#fff8f0;
+    padding:22px;
+    border-radius:18px;
+    box-shadow:0 10px 22px rgba(62,44,35,0.08);
+    transition:0.2s;
+}
+
+.card:hover{
+    transform:translateY(-4px);
+}
+
+.label{
+    font-size:14px;
+    margin-bottom:10px;
+    opacity:0.8;
+}
+
+.value{
+    font-size:2rem;
+    font-weight:600;
+}
+
+.highlight{
+    background:linear-gradient(135deg,#4a2e2a,#6b4a45);
+    color:white;
+}
+
+.section{
+    background:#fff8f0;
+    padding:25px;
+    border-radius:18px;
+    box-shadow:0 10px 22px rgba(62,44,35,0.08);
+    margin-bottom:25px;
+}
+
+.section h2{
+    margin-bottom:18px;
+    font-size:1.2rem;
+}
+
+.list{
+    display:grid;
+    gap:12px;
+}
+
+.item{
+    background:#f9efe2;
+    padding:14px;
+    border-radius:12px;
+    font-size:14px;
+}
+
+.progress-wrap{
+    margin-top:15px;
+}
+
+.progress-bar{
+    width:100%;
+    height:14px;
+    background:#e6ccb2;
+    border-radius:30px;
+    overflow:hidden;
+}
+
+.progress-fill{
+    height:100%;
+    background:#4a2e2a;
+    width:0%;
+}
+
+.footer-note{
+    text-align:center;
+    margin-top:10px;
+    font-size:13px;
+    opacity:0.7;
+}
+
+.badge{
+    display:inline-block;
+    background:#4a2e2a;
+    color:white;
+    padding:4px 10px;
+    border-radius:30px;
+    font-size:12px;
+    margin-top:8px;
+}
+</style>
+</head>
+
+<body>
+
+<div class="top-banner">
+    <h1>Analytics Dashboard</h1>
+</div>
+
+<div class="grid">
+
+    <div class="card highlight">
+        <div class="label">Total Tasks</div>
+        <div class="value" id="totalTasks">0</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Completed Tasks</div>
+        <div class="value" id="completedTasks">0</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Pending Tasks</div>
+        <div class="value" id="pendingTasks">0</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Total Sessions</div>
+        <div class="value" id="totalSessions">0</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Study Time</div>
+        <div class="value" id="studyTime">0h</div>
+    </div>
+
+    <div class="card">
+        <div class="label">Completion Rate</div>
+        <div class="value" id="completionRate">0%</div>
+    </div>
+
+</div>
+
+<div class="section">
+    <h2>Insights</h2>
+
+    <div class="list">
+
+        <div class="item" id="todaySessions">
+            Today Sessions: 0
+        </div>
+
+        <div class="item" id="avgSession">
+            Average Session: 0 min
+        </div>
+
+        <div class="item" id="bestDay">
+            Most Productive Day: --
+        </div>
+
+    </div>
+
+    <div class="progress-wrap">
+        <span class="badge">Task Progress</span>
+        <div class="progress-bar">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+    </div>
+</div>
+
+<div class="section">
+    <h2>Motivation</h2>
+
+    <div class="item" id="motivationText">
+        Small progress every day adds up to big results.
+    </div>
+</div>
+
+<div class="footer-note">
+    Built with your Planify productivity data 
+</div>
+
+<script>
+
+/* DATA */
+let calendarTasks =
+JSON.parse(localStorage.getItem("calendarTasks")) || {};
+
+let sessionHistory =
+JSON.parse(localStorage.getItem("sessionHistory")) || [];
+
+/* TASK CALCULATIONS */
+let totalTasks = 0;
+let completedTasks = 0;
+
+for(let date in calendarTasks){
+
+    calendarTasks[date].forEach(task=>{
+
+        totalTasks++;
+
+        if(task.done === true){
+            completedTasks++;
+        }
+
+    });
+}
+
+let pendingTasks = totalTasks - completedTasks;
+
+let completionRate =
+totalTasks === 0
+? 0
+: Math.round((completedTasks / totalTasks) * 100);
+
+/* SESSION CALCULATIONS */
+let totalSessions = sessionHistory.length;
+
+let totalSeconds = 0;
+
+sessionHistory.forEach(session=>{
+    totalSeconds += session.durationSeconds || 0;
+});
+
+let totalHours = (totalSeconds / 3600).toFixed(1);
+
+let avgMinutes =
+totalSessions === 0
+? 0
+: Math.round((totalSeconds / totalSessions) / 60);
+
+/* TODAY SESSIONS */
+let today = new Date().toLocaleDateString();
+
+let todayCount = sessionHistory.filter(
+s => s.date === today
+).length;
+
+/* MOST PRODUCTIVE DAY */
+let dayMap = {};
+
+sessionHistory.forEach(session=>{
+
+    if(!dayMap[session.date]){
+        dayMap[session.date] = 0;
+    }
+
+    dayMap[session.date] +=
+    session.durationSeconds || 0;
+});
+
+let bestDay = "--";
+let max = 0;
+
+for(let day in dayMap){
+
+    if(dayMap[day] > max){
+        max = dayMap[day];
+        bestDay = day;
+    }
+}
+
+/* UPDATE UI */
+document.getElementById("totalTasks").innerText = totalTasks;
+document.getElementById("completedTasks").innerText = completedTasks;
+document.getElementById("pendingTasks").innerText = pendingTasks;
+document.getElementById("totalSessions").innerText = totalSessions;
+document.getElementById("studyTime").innerText = totalHours + "h";
+document.getElementById("completionRate").innerText = completionRate + "%";
+
+document.getElementById("todaySessions").innerText =
+"Today Sessions: " + todayCount;
+
+document.getElementById("avgSession").innerText =
+"Average Session: " + avgMinutes + " min";
+
+document.getElementById("bestDay").innerText =
+"Most Productive Day: " + bestDay;
+
+document.getElementById("progressFill").style.width =
+completionRate + "%";
+
+/* MOTIVATION */
+let msg = "";
+
+if(completionRate >= 80){
+    msg = "Outstanding consistency. You're crushing it!!!";
+}
+else if(completionRate >= 50){
+    msg = "Great momentum. Keep pushing forward!";
+}
+else{
+    msg = "Every finished task counts. Start with one today and build up!";
+}
+
+document.getElementById("motivationText").innerText = msg;
+
+</script>
+
+</body>
+</html>
